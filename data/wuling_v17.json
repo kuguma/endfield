@@ -1,0 +1,864 @@
+{
+  "schema_version": 1,
+  "game_version": "1.7",
+  "units": {
+    "rates": "units/min",
+    "recipe_time": "seconds/cycle",
+    "power": "power units",
+    "ticket_rate": "tickets/hour",
+    "storage": "units/item",
+    "purchase_caps": "units/week"
+  },
+  "provenance": {
+    "basis": "Prior attached solve_portfolio_v17.py scenario model; not a complete, independently verified game database.",
+    "prior_source_sha256": "068aac2acad97080ae636cdb7b3cb223b7023a300206d6ba70186732389606e7",
+    "updated_on": "2026-12-01",
+    "parameters": {
+      "originium": {
+        "status": "user_reported",
+        "value": 600,
+        "note": "Maximum upgraded mining rate supplied by the user."
+      },
+      "copper": {
+        "status": "user_reported",
+        "value": 600,
+        "note": "Maximum upgraded mining rate supplied by the user."
+      },
+      "ferrium": {
+        "status": "user_reported",
+        "value": 120,
+        "note": "Unchanged mining rate supplied by the user."
+      },
+      "gas": {
+        "status": "user_reported_theoretical",
+        "value": 370,
+        "note": "Theoretical natural Xiragen rate; actual recoverable supply may be lower. gas_utilization scales availability."
+      },
+      "forges": {
+        "status": "user_reported_corroborated",
+        "value": 16,
+        "note": "16 total; the v1.7 upgrade adds four. Confirmed by update guides; retain as an overridable scenario input.",
+        "source": "https://www.endfieldtools.dev/news/arknights-endfield-1-7-everything-new/"
+      },
+      "gas_rounding_reserve": {
+        "status": "model_reserve",
+        "value": 12,
+        "note": "Additional gas reservation inherited from the previous exact-machine examples, not a game-imposed constant."
+      },
+      "eq_gas_per_group": {
+        "status": "theoretical_layout_assumption",
+        "value": 24,
+        "note": "Conservative E group assumes four ordinary luminance forges (two L and two T), each consuming 6 gas/min. The prior 12 gas/min required an unverified shared/bipolar arrangement; override explicitly for a measured layout."
+      },
+      "array_power": {
+        "status": "estimated_residual_equipment_power",
+        "value": 1.0,
+        "note": "Estimated ancillary conversion/transport power per unit/min; this is not the projected forge own power draw (the forge itself does not use electricity)."
+      },
+      "claim_cap": {
+        "status": "verified_game_ui",
+        "value": 3,
+        "note": "The in-game tutorial states that three unclaimed rewards can accumulate; at capacity maintenance stops consuming supplies and earning rewards.",
+        "source": "https://www.nyacchi.com/endfield-reconstruction/",
+        "game_ui_image": "https://www.nyacchi.com/wp-content/uploads/2026/11/09ce7201be6b45016ff8c044326125f3-1024x484-optimized.png"
+      },
+      "guaranteed_artifice": {
+        "status": "verified_presentation_ui",
+        "note": "Origo-Artificing Fluid I replaces the consumable feed gear and catalyst. The target gear is assumed to be already owned; its initial crafting cost is outside this recurring-processing comparison.",
+        "source": "https://arkendfield-matome.com/?p=3166",
+        "game_ui_image": "https://arkendfield-matome.com/wp-content/uploads/2026/11/20261121205559-1024x575.webp"
+      }
+    },
+    "inherited_assumptions": [
+      "Storage 82000 per item is the previous scenario assumption; it is not newly verified as the v1.7 maximum.",
+      "Prices, sale eligibility, outpost capacity and bonus semantics are inherited scenario data. Bonuses are modeled as increasing regeneration, which requires game verification.",
+      "Other extraction caps and environmental reserves are inherited assumptions; they must not be described as newly verified maxima.",
+      "Power figures include estimated or aggregated processing, mining and farming costs. They do not certify a physically buildable layout.",
+      "Array throughput and group packing are theoretical layout assumptions. E group gas defaults to 24/min for four ordinary forges; the prior 12/min assumption is not a verified general rate. Unconverted material is assumed to be recirculated without net material loss.",
+      "Normal processing uses the user-reported weekly discount stock of 40 at 90%, 20 at 85%, and 20 at 75%; unit prices assume a full price of 1200000.",
+      "gear_parts 50, gear_tickets 360 and attempts_per_success 8 remain adjustable equipment/expected-success assumptions."
+    ]
+  },
+  "defaults": {
+    "hours": 72,
+    "storage": 82000,
+    "originium": 600,
+    "copper": 600,
+    "ferrium": 120,
+    "gas": 370,
+    "inergen": 460,
+    "acid": 240,
+    "forges": 16,
+    "array_power": 1.0,
+    "inergen_reserve": 30,
+    "gas_rounding_reserve": 12,
+    "acid_reserve": 12,
+    "sewage_station": 360,
+    "power_buffer": 1800,
+    "gear_tickets": 360,
+    "gear_parts": 50,
+    "attempts_per_success": 8,
+    "claim_cap": 3,
+    "min_generators": 2,
+    "max_generators": 4,
+    "gas_utilization": 1.0,
+    "lt_throughput": 150,
+    "eq_throughput": 120,
+    "lt_gas_per_group": 24,
+    "eq_gas_per_group": 24
+  },
+  "sources": [
+    {
+      "id": "originium_ore",
+      "capacity_parameter": "originium",
+      "power_per_unit": 0.35
+    },
+    {
+      "id": "ferrium_ore",
+      "capacity_parameter": "ferrium",
+      "power_per_unit": 0.35
+    },
+    {
+      "id": "cuprium_ore",
+      "capacity_parameter": "copper",
+      "power_per_unit": 0.35
+    },
+    {
+      "id": "xiragen",
+      "capacity_parameter": "gas",
+      "power_per_unit": 0.35
+    },
+    {
+      "id": "inergen",
+      "capacity_parameter": "inergen",
+      "power_per_unit": 0.35
+    },
+    {
+      "id": "precipitation_acid",
+      "capacity_parameter": "acid",
+      "power_per_unit": 0.67
+    },
+    {
+      "id": "water",
+      "capacity_parameter": null,
+      "power_per_unit": 0.17
+    },
+    {
+      "id": "carbon",
+      "capacity_parameter": null,
+      "power_per_unit": 0.9
+    },
+    {
+      "id": "plant_extract",
+      "capacity_parameter": null,
+      "power_per_unit": 1.8
+    },
+    {
+      "id": "sandleaf_powder",
+      "capacity_parameter": null,
+      "power_per_unit": 0.8
+    }
+  ],
+  "prices": {
+    "xiranite": 1,
+    "cuprium_part": 1,
+    "jincao_drink": 16,
+    "yazhen_syringe_c": 16,
+    "jincao_tea": 22,
+    "yazhen_syringe_a": 22,
+    "lc_wuling_battery": 25,
+    "sc_wuling_battery": 54,
+    "heavy_xiranite": 27,
+    "hetonite_part": 48,
+    "pyrrolite_part": 70,
+    "separator_core": 1
+  },
+  "outposts": {
+    "sky": {
+      "name_ja": "天王原建設支援拠点",
+      "ticket_rate": 30000,
+      "ticket_max": 3200000,
+      "bonus": 1.4,
+      "products": [
+        "xiranite",
+        "cuprium_part",
+        "jincao_drink",
+        "yazhen_syringe_c",
+        "lc_wuling_battery",
+        "sc_wuling_battery",
+        "yazhen_syringe_a",
+        "heavy_xiranite",
+        "hetonite_part"
+      ]
+    },
+    "cardiac": {
+      "name_ja": "心臓修復施設",
+      "ticket_rate": 22800,
+      "ticket_max": 2000000,
+      "bonus": 1.2,
+      "products": [
+        "xiranite",
+        "jincao_tea",
+        "yazhen_syringe_a",
+        "lc_wuling_battery",
+        "sc_wuling_battery",
+        "heavy_xiranite",
+        "hetonite_part",
+        "pyrrolite_part"
+      ]
+    },
+    "cloud": {
+      "name_ja": "満天台建設基地",
+      "ticket_rate": 24000,
+      "ticket_max": 2500000,
+      "bonus": 1.4,
+      "products": [
+        "xiranite",
+        "jincao_tea",
+        "yazhen_syringe_a",
+        "sc_wuling_battery",
+        "heavy_xiranite",
+        "pyrrolite_part",
+        "separator_core"
+      ]
+    }
+  },
+  "purchase_tiers": [
+    {
+      "id": "90_percent",
+      "discount_percent": 90,
+      "weekly_cap": 40,
+      "unit_price": 120000
+    },
+    {
+      "id": "85_percent",
+      "discount_percent": 85,
+      "weekly_cap": 20,
+      "unit_price": 180000
+    },
+    {
+      "id": "75_percent",
+      "discount_percent": 75,
+      "weekly_cap": 20,
+      "unit_price": 300000
+    }
+  ],
+  "recipes": [
+    {
+      "id": "xiranite_stable_forge",
+      "inputs": {
+        "carbon": 1,
+        "water": 1
+      },
+      "outputs": {
+        "xiranite": 1
+      },
+      "time_sec": 2,
+      "power": 50,
+      "pool": "forge"
+    },
+    {
+      "id": "cuprium_refine",
+      "inputs": {
+        "cuprium_ore": 1,
+        "water": 1
+      },
+      "outputs": {
+        "cuprium": 1,
+        "sewage": 1
+      },
+      "time_sec": 2,
+      "power": 5
+    },
+    {
+      "id": "ferrium_refine_grind",
+      "inputs": {
+        "ferrium_ore": 1
+      },
+      "outputs": {
+        "ferrium_powder": 1
+      },
+      "time_sec": 2,
+      "power": 55,
+      "model_note": "Aggregated refining and grinding stages; the 55 power figure and shared count are inherited estimates."
+    },
+    {
+      "id": "originium_grind",
+      "inputs": {
+        "originium_ore": 1
+      },
+      "outputs": {
+        "originium_powder": 1
+      },
+      "time_sec": 2,
+      "power": 50
+    },
+    {
+      "id": "dense_originium",
+      "inputs": {
+        "originium_powder": 2,
+        "sandleaf_powder": 1
+      },
+      "outputs": {
+        "dense_originium_powder": 1
+      },
+      "time_sec": 2,
+      "power": 50
+    },
+    {
+      "id": "cuprium_part",
+      "inputs": {
+        "cuprium": 1
+      },
+      "outputs": {
+        "cuprium_part": 1
+      },
+      "time_sec": 2,
+      "power": 20
+    },
+    {
+      "id": "xiragen_from_xiranite",
+      "inputs": {
+        "xiranite": 1
+      },
+      "outputs": {
+        "xiragen": 1
+      },
+      "time_sec": 2,
+      "power": 50,
+      "activation_gas_per_machine": 6
+    },
+    {
+      "id": "xiranite_from_xiragen",
+      "inputs": {
+        "xiragen": 1.0
+      },
+      "outputs": {
+        "xiranite": 1
+      },
+      "time_sec": 2,
+      "power": 50,
+      "activation_gas_per_machine": 6
+    },
+    {
+      "id": "canister",
+      "inputs": {
+        "cuprium": 2,
+        "inergen": 1
+      },
+      "outputs": {
+        "cuprium_canister": 1
+      },
+      "time_sec": 2,
+      "power": 50
+    },
+    {
+      "id": "separator_core",
+      "inputs": {
+        "cuprium_canister": 1,
+        "xiranite": 1
+      },
+      "outputs": {
+        "separator_core": 2
+      },
+      "time_sec": 2,
+      "power": 50
+    },
+    {
+      "id": "heavy_array",
+      "inputs": {
+        "L_xiranite": 5,
+        "T_xiranite": 5
+      },
+      "outputs": {
+        "heavy_xiranite": 2
+      },
+      "time_sec": 10,
+      "power": 100
+    },
+    {
+      "id": "hetonite_array",
+      "inputs": {
+        "L_cuprium": 10,
+        "T_cuprium": 10
+      },
+      "outputs": {
+        "hetonite": 5
+      },
+      "time_sec": 10,
+      "power": 100
+    },
+    {
+      "id": "liquid_xiranite",
+      "inputs": {
+        "xiranite": 1,
+        "water": 1
+      },
+      "outputs": {
+        "liquid_xiranite": 1
+      },
+      "time_sec": 2,
+      "power": 50
+    },
+    {
+      "id": "effluent",
+      "inputs": {
+        "liquid_xiranite": 1,
+        "sewage": 1
+      },
+      "outputs": {
+        "xircon_effluent": 1,
+        "inert_effluent": 1
+      },
+      "time_sec": 2,
+      "power": 50
+    },
+    {
+      "id": "recycle_effluent",
+      "inputs": {
+        "inert_effluent": 4
+      },
+      "outputs": {
+        "xircon_effluent": 1,
+        "water": 1
+      },
+      "time_sec": 2,
+      "power": 50
+    },
+    {
+      "id": "heavy_liquid",
+      "inputs": {
+        "xiranite": 10,
+        "xircon_effluent": 5
+      },
+      "outputs": {
+        "heavy_xiranite": 1
+      },
+      "time_sec": 10,
+      "power": 50,
+      "pool": "forge"
+    },
+    {
+      "id": "xircon",
+      "inputs": {
+        "xircon_effluent": 2,
+        "ferrium_powder": 1
+      },
+      "outputs": {
+        "xircon": 1,
+        "sewage": 1
+      },
+      "time_sec": 2,
+      "power": 50
+    },
+    {
+      "id": "cuprium_powder",
+      "inputs": {
+        "cuprium": 1
+      },
+      "outputs": {
+        "cuprium_powder": 1
+      },
+      "time_sec": 2,
+      "power": 50
+    },
+    {
+      "id": "cuprium_solution",
+      "inputs": {
+        "cuprium_powder": 1,
+        "precipitation_acid": 1
+      },
+      "outputs": {
+        "cuprium_solution": 1
+      },
+      "time_sec": 2,
+      "power": 50
+    },
+    {
+      "id": "hetonite_solution",
+      "inputs": {
+        "cuprium_solution": 4
+      },
+      "outputs": {
+        "hetonite_solution": 1,
+        "precipitation_acid": 1
+      },
+      "time_sec": 2,
+      "power": 50
+    },
+    {
+      "id": "hetonite_liquid",
+      "inputs": {
+        "hetonite_solution": 2,
+        "ferrium_powder": 1
+      },
+      "outputs": {
+        "hetonite": 1,
+        "sewage": 1
+      },
+      "time_sec": 2,
+      "power": 100
+    },
+    {
+      "id": "cuprium_gas",
+      "inputs": {
+        "cuprium": 2
+      },
+      "outputs": {
+        "cuprium_gas": 1
+      },
+      "time_sec": 2,
+      "power": 50,
+      "activation_gas_per_machine": 6
+    },
+    {
+      "id": "heavy_gas_react",
+      "inputs": {
+        "xiragen": 2,
+        "separator_core": 1
+      },
+      "outputs": {
+        "heavy_gas": 1
+      },
+      "time_sec": 2,
+      "power": 100
+    },
+    {
+      "id": "heavy_gas_condense",
+      "inputs": {
+        "heavy_gas": 5
+      },
+      "outputs": {
+        "heavy_xiranite": 2
+      },
+      "time_sec": 10,
+      "power": 50,
+      "activation_gas_per_machine": 6
+    },
+    {
+      "id": "hetonite_gas_react",
+      "inputs": {
+        "cuprium_gas": 2,
+        "separator_core": 1
+      },
+      "outputs": {
+        "hetonite_gas": 2
+      },
+      "time_sec": 2,
+      "power": 100
+    },
+    {
+      "id": "hetonite_gas_condense",
+      "inputs": {
+        "hetonite_gas": 2
+      },
+      "outputs": {
+        "hetonite": 1
+      },
+      "time_sec": 2,
+      "power": 50,
+      "activation_gas_per_machine": 6
+    },
+    {
+      "id": "hetonite_gas_evaporate",
+      "inputs": {
+        "hetonite": 1
+      },
+      "outputs": {
+        "hetonite_gas": 2
+      },
+      "time_sec": 2,
+      "power": 50,
+      "activation_gas_per_machine": 6
+    },
+    {
+      "id": "pyrrolite_gas",
+      "inputs": {
+        "hetonite_gas": 2,
+        "xiragen": 1
+      },
+      "outputs": {
+        "pyrrolite_gas": 1
+      },
+      "time_sec": 2,
+      "power": 100
+    },
+    {
+      "id": "pyrrolite_condense",
+      "inputs": {
+        "pyrrolite_gas": 1
+      },
+      "outputs": {
+        "pyrrolite": 1
+      },
+      "time_sec": 2,
+      "power": 50,
+      "activation_gas_per_machine": 6
+    },
+    {
+      "id": "hetonite_part",
+      "inputs": {
+        "hetonite": 5
+      },
+      "outputs": {
+        "hetonite_part": 1
+      },
+      "time_sec": 10,
+      "power": 20
+    },
+    {
+      "id": "pyrrolite_part",
+      "inputs": {
+        "pyrrolite": 5
+      },
+      "outputs": {
+        "pyrrolite_part": 1
+      },
+      "time_sec": 10,
+      "power": 20
+    },
+    {
+      "id": "pyrrolite_component",
+      "inputs": {
+        "pyrrolite_part": 1,
+        "heavy_xiranite": 2
+      },
+      "outputs": {
+        "gear_component": 1
+      },
+      "time_sec": 10,
+      "power": 50
+    },
+    {
+      "id": "light_part",
+      "inputs": {
+        "L_cuprium": 1
+      },
+      "outputs": {
+        "light_part": 1
+      },
+      "time_sec": 2,
+      "power": 20
+    },
+    {
+      "id": "dark_part",
+      "inputs": {
+        "T_cuprium": 1
+      },
+      "outputs": {
+        "dark_part": 1
+      },
+      "time_sec": 2,
+      "power": 20
+    },
+    {
+      "id": "light_pkg",
+      "inputs": {
+        "light_part": 10,
+        "L_xiranite": 5
+      },
+      "outputs": {
+        "light_pkg": 5
+      },
+      "time_sec": 10,
+      "power": 50
+    },
+    {
+      "id": "heavy_pkg",
+      "inputs": {
+        "dark_part": 15,
+        "heavy_xiranite": 2
+      },
+      "outputs": {
+        "heavy_pkg": 5
+      },
+      "time_sec": 10,
+      "power": 50
+    },
+    {
+      "id": "lucidolite_solid",
+      "inputs": {
+        "E_xiranite": 10,
+        "E_cuprium": 10
+      },
+      "outputs": {
+        "lucidolite": 5
+      },
+      "time_sec": 10,
+      "power": 100
+    },
+    {
+      "id": "equiragen",
+      "inputs": {
+        "E_xiranite": 2
+      },
+      "outputs": {
+        "equiragen": 1
+      },
+      "time_sec": 2,
+      "power": 50,
+      "activation_gas_per_machine": 6
+    },
+    {
+      "id": "equprium_gas",
+      "inputs": {
+        "E_cuprium": 2
+      },
+      "outputs": {
+        "equprium_gas": 1
+      },
+      "time_sec": 2,
+      "power": 50,
+      "activation_gas_per_machine": 6
+    },
+    {
+      "id": "lucidolite_gas_react",
+      "inputs": {
+        "equiragen": 1,
+        "equprium_gas": 1
+      },
+      "outputs": {
+        "lucidolite_clean": 1,
+        "lucidolite_turbid": 1
+      },
+      "time_sec": 2,
+      "power": 100,
+      "model_note": "Expected-value recipe: 50% of cycles yield 2 clean gas and 50% yield 2 turbid gas. Buffers are required for stochastic variation."
+    },
+    {
+      "id": "lucidolite_purify",
+      "inputs": {
+        "lucidolite_turbid": 2,
+        "separator_core": 2
+      },
+      "outputs": {
+        "lucidolite_clean": 2
+      },
+      "time_sec": 2,
+      "power": 50
+    },
+    {
+      "id": "lucidolite_condense",
+      "inputs": {
+        "lucidolite_clean": 2
+      },
+      "outputs": {
+        "lucidolite": 2
+      },
+      "time_sec": 2,
+      "power": 50,
+      "activation_gas_per_machine": 6
+    },
+    {
+      "id": "lucidolite_part",
+      "inputs": {
+        "lucidolite": 1
+      },
+      "outputs": {
+        "lucidolite_part": 1
+      },
+      "time_sec": 2,
+      "power": 20
+    },
+    {
+      "id": "energy_block",
+      "inputs": {
+        "lucidolite_part": 5,
+        "dense_originium_powder": 5
+      },
+      "outputs": {
+        "energy_block": 5
+      },
+      "time_sec": 10,
+      "power": 50
+    },
+    {
+      "id": "jincao_drink",
+      "inputs": {
+        "ferrium_ore": 20,
+        "plant_extract": 5
+      },
+      "outputs": {
+        "jincao_drink": 1
+      },
+      "time_sec": 10,
+      "power": 175,
+      "model_note": "Aggregated food/syringe chain inherited from the prior scenario; power and machine count are estimates, not a verified single facility."
+    },
+    {
+      "id": "yazhen_syringe_c",
+      "inputs": {
+        "ferrium_ore": 20,
+        "plant_extract": 5
+      },
+      "outputs": {
+        "yazhen_syringe_c": 1
+      },
+      "time_sec": 10,
+      "power": 175,
+      "model_note": "Aggregated food/syringe chain inherited from the prior scenario; power and machine count are estimates, not a verified single facility."
+    },
+    {
+      "id": "jincao_tea",
+      "inputs": {
+        "cuprium": 20,
+        "plant_extract": 5
+      },
+      "outputs": {
+        "jincao_tea": 1
+      },
+      "time_sec": 10,
+      "power": 245,
+      "model_note": "Aggregated food/syringe chain inherited from the prior scenario; power and machine count are estimates, not a verified single facility."
+    },
+    {
+      "id": "yazhen_syringe_a",
+      "inputs": {
+        "cuprium": 20,
+        "plant_extract": 5
+      },
+      "outputs": {
+        "yazhen_syringe_a": 1
+      },
+      "time_sec": 10,
+      "power": 245,
+      "model_note": "Aggregated food/syringe chain inherited from the prior scenario; power and machine count are estimates, not a verified single facility."
+    },
+    {
+      "id": "lc_wuling_battery",
+      "inputs": {
+        "xiranite": 5,
+        "dense_originium_powder": 15
+      },
+      "outputs": {
+        "lc_wuling_battery": 1
+      },
+      "time_sec": 10,
+      "power": 50
+    },
+    {
+      "id": "sc_wuling_battery",
+      "inputs": {
+        "xircon": 5,
+        "dense_originium_powder": 20
+      },
+      "outputs": {
+        "sc_wuling_battery": 1
+      },
+      "time_sec": 10,
+      "power": 50
+    },
+    {
+      "id": "hc_wuling_battery",
+      "inputs": {
+        "E_xiranite": 5,
+        "dense_originium_powder": 20
+      },
+      "outputs": {
+        "hc_wuling_battery": 1
+      },
+      "time_sec": 10,
+      "power": 50
+    }
+  ]
+}

@@ -8,6 +8,21 @@
 
 ## ソルバーの実行
 
+武陵 v1.7 の経路選択・長期運営を含む比較は、専用のレシピフロー MILP を使用する。
+旧スクリプトと既存のルート直下 JSON は v1.2 の再現用として維持している。
+
+```bash
+python -m pip install -r requirements-v17.txt
+python scripts/solve_portfolio_v17.py --hours 72 --storage 73800 --case all
+python -m unittest discover -s tests -p 'test_v17_solver.py' -v
+```
+
+v1.7 のデータは `data/wuling_v17.json`、仕様・出典・未検証の前提は
+`docs/wuling_v17.md` にある。ユーザー報告値、ゲーム画面で確認した値、
+配置や電力の推計を区別し、シナリオの最適解を実配置の保証と扱わないこと。
+
+以下は旧版の実行例。
+
 ```bash
 # 四号谷地、24時間売却間隔で最適ポートフォリオを計算
 python scripts/solve_portfolio.py valley_iv 24
@@ -26,7 +41,7 @@ python scripts/verify_power.py
 
 ## 依存関係
 
-Python 3.10+ / `numpy` / `scipy`（requirements.txt なし — `pip install numpy scipy` で手動インストール）
+Python 3.10+ / `numpy` / `scipy`。v1.7 の依存関係は `requirements-v17.txt` を使用する。
 
 ## アーキテクチャ
 

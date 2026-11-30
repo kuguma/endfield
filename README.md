@@ -3,9 +3,28 @@
 [アークナイツ：エンドフィールド](https://endfield.gryphline.com/)
 の製品・レシピデータベースと効率分析ツール。
 
-準拠バージョン：**v1.2「春の暁、訪れし時」(2026-04-17)**
+既存の共通データベース・分析：**v1.2「春の暁、訪れし時」(2026-04-17)**
 
-## 概要
+追加ソルバー：**武陵 v1.7 の生産・販売・長期運営・精密加工の比較**
+
+## 武陵 v1.7 の計算
+
+[`scripts/solve_portfolio_v17.py`](scripts/solve_portfolio_v17.py) は、レシピの物質収支、整数の設備台数、商品ごとの倉庫容量、拠点の取引券枠、長期運営の受取上限を同時に扱う追加ソルバーです。既存の v1.2 ソルバーとデータはそのまま利用できます。
+
+既定の供給シナリオは、源石 600/min・赤銅 600/min・青鉄 120/min・天然息壌ガス 370/min・天有洪炉 16 台です。天然ガス 370/min は理論上限として扱い、実回収量を指定して比較できます。販売・受取は 72 時間間隔、長期運営の未受取報酬はゲーム内説明に基づく 3 回分を既定とします。
+
+```sh
+python -m pip install -r requirements-v17.txt
+python scripts/solve_portfolio_v17.py --storage 73800 --case success --out results/v17-success.json
+python scripts/solve_portfolio_v17.py --storage 73800 --gas 100 --case success --out results/v17-gas100.json
+python -m unittest discover -s tests -p 'test_v17*.py'
+```
+
+`--storage 73800` は既定の倉庫容量 82,000 に対して 10% の余裕を残す例です。容量は既存在庫を引いた空き容量へ変更してください。出力では、保証液の週間入手数と通常加工の成功期待値を区別し、最適性の確認状況も記録します。
+
+[武陵 v1.7 の使い方・前提・出典](docs/wuling_v17.md)に、ケースの選択、ガス回収率、受取上限、購入階層、計算結果の読み方をまとめています。これは定常平均の生産計画であり、配管・ベルトの配置や 72 時間の自動運転を検証するシミュレーターではありません。販売枠・ボーナス・推計電力など、未確認のシナリオ条件も同文書で明示しています。
+
+## 既存 v1.2 データベースの概要
 
 おかえりなさい、管理人。このリポジトリは以下を提供します：
 
@@ -20,14 +39,19 @@
 ## ファイル構成
 
 ```
-endfield_db/
+endfield/
 ├── README.md                    # このファイル
+├── requirements-v17.txt         # v1.7 ソルバーの依存パッケージ
+├── data/
+│   └── wuling_v17.json          # v1.7 レシピ・供給条件・前提
 ├── valley4_products.json        # 四号谷地の出荷製品データベース
 ├── wuling_products.json         # 武陵の出荷製品データベース
 ├── recipes.json                 # 生産レシピ・マシン電力データベース
 ├── scripts/
-│   └── solve_portfolio.py       # LPソルバー
+│   ├── solve_portfolio.py       # v1.2 LPソルバー
+│   └── solve_portfolio_v17.py   # v1.7 レシピ収支・整数設備ソルバー
 └── docs/
+    ├── wuling_v17.md            # v1.7 の実行方法・前提・出典
     ├── valley4_analysis.md      # 四号谷地 出荷製品の効率分析
     ├── wuling_analysis.md       # 武陵 出荷製品の効率分析
     ├── optimization_problem.md  # 生産ポートフォリオ最適化問題
